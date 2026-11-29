@@ -1,0 +1,223 @@
+{
+  "source-policy": {
+    "table-policy": {
+      "deliveries": {
+        "owner": "supply",
+        "columns": [
+          "delivery_id",
+          "facility",
+          "producer_id",
+          "arrival",
+          "crop",
+          "kg"
+        ],
+        "scope_column": "facility"
+      },
+      "agreements": {
+        "owner": "procurement",
+        "columns": [
+          "producer_id",
+          "facility",
+          "contact",
+          "price"
+        ],
+        "scope_column": "facility"
+      }
+    },
+    "roles": {
+      "shared-dispatch": {
+        "facilities": [
+          "east",
+          "west"
+        ],
+        "purpose": "荷位调度",
+        "columns": {
+          "deliveries": [
+            "delivery_id",
+            "facility",
+            "arrival",
+            "crop",
+            "kg"
+          ]
+        }
+      },
+      "west-procurement": {
+        "facilities": [
+          "west"
+        ],
+        "purpose": "内部议价",
+        "columns": {
+          "deliveries": [
+            "delivery_id",
+            "facility",
+            "producer_id",
+            "arrival",
+            "crop",
+            "kg"
+          ],
+          "agreements": [
+            "producer_id",
+            "facility",
+            "contact",
+            "price"
+          ]
+        }
+      },
+      "east-dispatch": {
+        "facilities": [
+          "east"
+        ],
+        "purpose": "荷位调度",
+        "columns": {
+          "deliveries": [
+            "delivery_id",
+            "facility",
+            "arrival",
+            "crop",
+            "kg"
+          ]
+        }
+      }
+    },
+    "withdraw": {
+      "roles": [
+        "shared-dispatch"
+      ],
+      "table": "deliveries",
+      "facilities": [
+        "west"
+      ],
+      "effective": 44,
+      "revision": 8
+    }
+  },
+  "workforce": {
+    "assignments": {
+      "dispatcher-21": {
+        "role": "shared-dispatch",
+        "authority": "joint-yard"
+      },
+      "dispatcher-75": {
+        "role": "east-dispatch",
+        "authority": "east"
+      },
+      "author-jin": {
+        "role": "west-procurement",
+        "authority": "west"
+      }
+    }
+  },
+  "source-rows": {
+    "deliveries": {
+      "rows": [
+        {
+          "delivery_id": "d11",
+          "facility": "east",
+          "producer_id": "p1",
+          "arrival": 8,
+          "crop": "pea",
+          "kg": 40
+        },
+        {
+          "delivery_id": "d12",
+          "facility": "east",
+          "producer_id": "p2",
+          "arrival": 9,
+          "crop": "pea",
+          "kg": 30
+        },
+        {
+          "delivery_id": "d13",
+          "facility": "west",
+          "producer_id": "p1",
+          "arrival": 8,
+          "crop": "pea",
+          "kg": 50
+        },
+        {
+          "delivery_id": "d14",
+          "facility": "west",
+          "producer_id": "p3",
+          "arrival": 10,
+          "crop": "beet",
+          "kg": 40
+        }
+      ]
+    },
+    "agreements": {
+      "rows": [
+        {
+          "facility": "east",
+          "producer_id": "p1",
+          "contact": "电话占位甲",
+          "price": 13
+        },
+        {
+          "facility": "west",
+          "producer_id": "p1",
+          "contact": "电话占位乙",
+          "price": 17
+        },
+        {
+          "facility": "west",
+          "producer_id": "p3",
+          "contact": "电话占位丙",
+          "price": 9
+        }
+      ]
+    }
+  },
+  "view-registry": {
+    "queue": {
+      "name": "yard_queue",
+      "revision": 3,
+      "author": "source-policy",
+      "sql": "SELECT facility, arrival, SUM(kg) AS total FROM deliveries GROUP BY facility, arrival"
+    },
+    "west-internal": {
+      "name": "west_internal",
+      "revision": 4,
+      "author": "author-jin",
+      "sql": "SELECT d.arrival, d.kg FROM deliveries d JOIN agreements a ON d.facility = a.facility AND d.producer_id = a.producer_id WHERE d.facility = 'west' AND a.price <= 13"
+    },
+    "combined": {
+      "name": "first_runs",
+      "revision": 5,
+      "author": "source-policy",
+      "sql": "SELECT facility, arrival FROM yard_queue ORDER BY arrival LIMIT 2"
+    },
+    "amended": {
+      "name": "yard_queue",
+      "revision": 6,
+      "author": "author-jin",
+      "sql": "SELECT 'west' AS facility, arrival, SUM(kg) AS total FROM west_internal GROUP BY arrival"
+    },
+    "history": {
+      "materialized": [
+        {
+          "view": "first_runs",
+          "revision": 5,
+          "depends": [
+            {
+              "view": "yard_queue",
+              "revision": 3
+            }
+          ],
+          "facilities": [
+            "east",
+            "west"
+          ],
+          "created": 40
+        }
+      ],
+      "accesses": [
+        {
+          "login": "dispatcher-21",
+          "view": "first_runs",
+          "revision": 5,
+          "at": 41
+        }
+      ]
+    }
+  }
+}
