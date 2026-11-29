@@ -18,7 +18,7 @@
 
 ```sh
 python3 source_material.py /tmp/produce-view-authorization-sources
-python3 -m unittest -v
+python3 -m unittest discover -s tests -v
 ```
 
 这里的测试运行资料导出、独立验签和本项目可用的本地对端。
